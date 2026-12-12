@@ -1,0 +1,19 @@
+{
+  "name": "Finde mein Android",
+  "short_name": "Android Finder",
+  "description": "Sichere Verwaltung eigener Android-Geräte",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14243a",
+  "theme_color": "#14243a",
+  "icons": [
+    {
+      "src": "./icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

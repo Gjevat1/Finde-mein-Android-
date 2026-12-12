@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14243a">
+  <meta name="description" content="Finde mein Android – sichere Verwaltung eigener Android-Geräte.">
+  <title>Finde mein Android</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Finde mein Android Startseite">
+      <span class="brand-mark">⌖</span>
+      <span><strong>Finde mein Android</strong><small>Geräteverwaltung</small></span>
+    </a>
+    <span class="version">V001</span>
+  </header>
+  <main class="shell">
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">PERSÖNLICHE GERÄTEVERWALTUNG</p>
+        <h1>Deine Android-Geräte.<br><span>Alles an einem Ort.</span></h1>
+        <p class="intro">Verwalte deine eigenen Geräte über PC oder Smartphone. Die sichere Verbindung zu den Telefonen wird in den nächsten Entwicklungsstufen eingerichtet.</p>
+      </div>
+      <div class="radar" aria-hidden="true"><span>⌖</span></div>
+    </section>
+    <section class="notice" aria-live="polite">
+      <span class="notice-icon">i</span>
+      <div><strong>V001 – Grundversion</strong><p>Dies ist zunächst das Dashboard. Es besteht noch keine Verbindung zu einem echten Android-Gerät. Einträge werden nur in diesem Browser gespeichert.</p></div>
+    </section>
+    <section class="section-heading">
+      <div><p class="eyebrow">ÜBERSICHT</p><h2>Meine Geräte</h2></div>
+      <button class="primary-button" id="addDevice" type="button"><span>＋</span> Gerät hinzufügen</button>
+    </section>
+    <section class="stats" aria-label="Geräteübersicht">
+      <article class="stat-card"><span class="stat-icon">▣</span><div><strong id="deviceCount">0</strong><small>Gespeicherte Geräte</small></div></article>
+      <article class="stat-card"><span class="stat-icon muted">●</span><div><strong id="onlineCount">0</strong><small>Verbunden</small></div></article>
+      <article class="stat-card"><span class="stat-icon muted">⌖</span><div><strong>—</strong><small>Letzter Standort</small></div></article>
+    </section>
+    <section class="device-panel">
+      <div class="panel-heading"><h3>Geräteliste</h3><span class="local-label">LOKALE EINTRÄGE</span></div>
+      <div id="deviceList" class="device-list">
+        <div class="empty-state"><div class="empty-icon">▣</div><strong>Noch keine Geräte hinzugefügt</strong><p>Füge ein eigenes Android-Gerät hinzu. Die tatsächliche Kopplung folgt in einer späteren Version.</p><button class="text-button" id="emptyAdd" type="button">Erstes Gerät hinzufügen →</button></div>
+      </div>
+    </section>
+    <section class="next-panel">
+      <div><p class="eyebrow">WEITERENTWICKLUNG</p><h2>Was als Nächstes kommt</h2><p>Wir bauen die Funktionen Schritt für Schritt und testen jede Version, bevor wir weitermachen.</p></div>
+      <ol class="roadmap">
+        <li class="current"><span>01</span><div><strong>Dashboard und Geräteübersicht</strong><small>V001 · In Arbeit</small></div></li>
+        <li><span>02</span><div><strong>Android-App und Geräte koppeln</strong><small>Geplant</small></div></li>
+        <li><span>03</span><div><strong>Standort und Gerätestatus</strong><small>Geplant</small></div></li>
+        <li><span>04</span><div><strong>Alarm und Sicherheitsfunktionen</strong><small>Geplant</small></div></li>
+      </ol>
+    </section>
+    <footer><span>Finde mein Android · V001</span><span>Privates Projekt · Keine heimliche Überwachung</span></footer>
+  </main>
+  <dialog id="deviceDialog">
+    <form id="deviceForm">
+      <div class="dialog-top"><div><p class="eyebrow">GERÄT VERWALTEN</p><h2>Gerät hinzufügen</h2></div><button class="close-button" id="closeDialog" type="button" aria-label="Schließen">×</button></div>
+      <label for="deviceName">Gerätename</label>
+      <input id="deviceName" name="deviceName" maxlength="40" placeholder="z. B. Mein Samsung S24 Ultra" required>
+      <label for="deviceModel">Modell (optional)</label>
+      <input id="deviceModel" name="deviceModel" maxlength="60" placeholder="z. B. Samsung Galaxy S24 Ultra">
+      <p class="form-hint">Dies speichert vorerst nur einen Eintrag in diesem Browser. Das Gerät wird dadurch noch nicht verbunden oder geortet.</p>
+      <div class="dialog-actions"><button class="secondary-button" id="cancelDialog" type="button">Abbrechen</button><button class="primary-button" type="submit">Eintrag speichern</button></div>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
