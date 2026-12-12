@@ -4,20 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14243a">
+  <script>(function(){try{var t=localStorage.getItem("finde-mein-android-theme")||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}})()</script>
   <meta name="description" content="Finde mein Android – sichere Verwaltung eigener Android-Geräte.">
-  <title>Finde mein Android · V004</title>
+  <title>Finde mein Android · V005</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="lockScreen" class="lock-screen" hidden>
+    <form id="lockForm" class="lock-box" autocomplete="off">
+      <div class="brand-mark lock-mark">⌖</div>
+      <h2>Finde mein Android</h2>
+      <p>Bitte PIN eingeben</p>
+      <input id="lockPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="PIN">
+      <p class="lock-error" id="lockError" role="alert"></p>
+      <button class="primary-button" type="submit">Entsperren</button>
+    </form>
+  </div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Finde mein Android Startseite">
       <span class="brand-mark">⌖</span>
       <span><strong>Finde mein Android</strong><small>Geräteverwaltung</small></span>
     </a>
-    <span class="version">V004</span>
+    <div class="top-right"><button class="icon-button" id="openSettings" type="button" aria-label="Einstellungen">⚙</button><span class="version">V005</span></div>
   </header>
   <main class="shell">
     <section class="welcome">
@@ -59,21 +70,34 @@
         <li><span>05</span><div><strong>Klingeln, Sperren, Fernlöschen</strong><small>Spätere Ausbaustufe · nur mit Bestätigung</small></div></li>
       </ol>
     </section>
-    <footer><span>Finde mein Android · V004</span><span>Privates Projekt · Keine heimliche Überwachung</span></footer>
+    <footer><span>Finde mein Android · V005</span><span>Privates Projekt · Keine heimliche Überwachung</span></footer>
   </main>
   <dialog id="deviceDialog">
     <form id="deviceForm">
-      <div class="dialog-top"><div><p class="eyebrow">GERÄT VERWALTEN</p><h2>Gerät hinzufügen</h2></div><button class="close-button" id="closeDialog" type="button" aria-label="Schließen">×</button></div>
+      <div class="dialog-top"><div><p class="eyebrow">GERÄT VERWALTEN</p><h2 id="dialogTitle">Gerät hinzufügen</h2></div><button class="close-button" id="closeDialog" type="button" aria-label="Schließen">×</button></div>
       <label for="deviceName">Gerätename</label>
       <input id="deviceName" name="deviceName" maxlength="40" placeholder="z. B. Mein Samsung S24 Ultra" required>
       <label for="deviceModel">Modell (optional)</label>
       <input id="deviceModel" name="deviceModel" maxlength="60" placeholder="z. B. Samsung Galaxy S24 Ultra">
+      <label for="deviceNote">Notiz (optional)</label>
+      <textarea id="deviceNote" name="deviceNote" maxlength="300" rows="3" placeholder="z. B. Firmenhandy, Ladekabel im Büro"></textarea>
       <label for="deviceId">Gerätekennung aus der Android-App (optional)</label>
       <input id="deviceId" name="deviceId" maxlength="36" placeholder="z. B. 123e4567-e89b-12d3-a456-426614174000" autocomplete="off" spellcheck="false">
       <p class="form-hint" id="idError" style="color:#b3261e" hidden>Die Kennung muss wie eine UUID aussehen (8-4-4-4-12 Zeichen).</p>
       <p class="form-hint">Dies speichert vorerst nur einen Eintrag in diesem Browser. Das Gerät wird dadurch noch nicht verbunden oder geortet.</p>
-      <div class="dialog-actions"><button class="secondary-button" id="cancelDialog" type="button">Abbrechen</button><button class="primary-button" type="submit">Gerät speichern</button></div>
+      <div class="dialog-actions"><button class="secondary-button" id="cancelDialog" type="button">Abbrechen</button><button class="primary-button" id="saveButton" type="submit">Gerät speichern</button></div>
     </form>
+  </dialog>
+  <dialog id="settingsDialog">
+    <div class="dialog-top"><div><p class="eyebrow">EINSTELLUNGEN</p><h2>Darstellung und PIN</h2></div><button class="close-button" id="closeSettings" type="button" aria-label="Schließen">×</button></div>
+    <label for="themeSelect">Darstellung</label>
+    <select id="themeSelect"><option value="auto">Automatisch (wie das Handy)</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+    <label for="newPin">PIN-Sperre (4 bis 8 Ziffern)</label>
+    <input id="newPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Neue PIN">
+    <input id="newPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Neue PIN wiederholen" style="margin-top:8px">
+    <p class="form-hint" id="pinStatus" role="status"></p>
+    <div class="dialog-actions"><button class="secondary-button" id="removePin" type="button">PIN entfernen</button><button class="primary-button" id="savePin" type="button">PIN speichern</button></div>
+    <p class="form-hint">Die PIN schützt nur vor neugierigen Blicken in diesem Browser. Sie ersetzt keine Anmeldung am Server und lässt sich durch Löschen der Browserdaten umgehen.</p>
   </dialog>
   <script src="app.js"></script>
 </body>
