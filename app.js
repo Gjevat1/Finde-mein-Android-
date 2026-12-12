@@ -1,3 +1,4 @@
+// Der bisherige Schlüssel bleibt absichtlich unverändert, damit vorhandene Einträge erhalten bleiben.
 const STORAGE_KEY = "finde-mein-android-v001-devices";
 const list = document.getElementById("deviceList");
 const dialog = document.getElementById("deviceDialog");
@@ -19,10 +20,11 @@ function saveDevices(devices) {
 function renderDevices() {
   const devices = loadDevices();
   document.getElementById("deviceCount").textContent = String(devices.length);
+  // Es gibt noch keine echte Verbindung; deshalb bleibt dieser Wert bei 0.
   document.getElementById("onlineCount").textContent = "0";
 
   if (!devices.length) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">▣</div><strong>Noch keine Geräte hinzugefügt</strong><p>Füge ein eigenes Android-Gerät hinzu. Die tatsächliche Kopplung folgt in einer späteren Version.</p><button class="text-button" id="emptyAdd" type="button">Erstes Gerät hinzufügen →</button></div>';
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">▣</div><strong>Noch keine Geräte vorhanden</strong><p>Füge dein erstes eigenes Android-Gerät hinzu. Die echte Kopplung folgt in einem späteren Schritt.</p><button class="text-button" id="emptyAdd" type="button">Erstes Gerät hinzufügen <span>→</span></button></div>';
     document.getElementById("emptyAdd").addEventListener("click", openDialog);
     return;
   }
@@ -37,7 +39,7 @@ function renderDevices() {
     const info = document.createElement("div");
     info.className = "device-info";
     const name = document.createElement("strong");
-    name.textContent = device.name;
+    name.textContent = device.name || "Android-Gerät";
     const model = document.createElement("small");
     model.textContent = device.model || "Android-Gerät · Noch nicht gekoppelt";
     info.append(name, model);
@@ -48,7 +50,7 @@ function renderDevices() {
     remove.className = "remove-device";
     remove.type = "button";
     remove.textContent = "×";
-    remove.setAttribute("aria-label", device.name + " entfernen");
+    remove.setAttribute("aria-label", (device.name || "Gerät") + " entfernen");
     remove.addEventListener("click", () => {
       if (!confirm("Diesen lokalen Geräteeintrag entfernen?")) return;
       saveDevices(loadDevices().filter(item => item.id !== device.id));
