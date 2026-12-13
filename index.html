@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#14243a">
   <script>(function(){try{var t=localStorage.getItem("finde-mein-android-theme")||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}})()</script>
   <meta name="description" content="Finde mein Android – sichere Verwaltung eigener Android-Geräte.">
-  <title>Finde mein Android · V005</title>
+  <title>Finde mein Android · V006</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,7 +28,7 @@
       <span class="brand-mark">⌖</span>
       <span><strong>Finde mein Android</strong><small>Geräteverwaltung</small></span>
     </a>
-    <div class="top-right"><button class="icon-button" id="openSettings" type="button" aria-label="Einstellungen">⚙</button><span class="version">V005</span></div>
+    <div class="top-right"><button class="icon-button" id="openSettings" type="button" aria-label="Einstellungen">⚙</button><span class="version">V006</span></div>
   </header>
   <main class="shell">
     <section class="welcome">
@@ -41,11 +41,11 @@
     </section>
     <section class="notice" aria-live="polite">
       <span class="notice-icon">i</span>
-      <div><strong>Geräteverbindung noch nicht eingerichtet</strong><p>Die Einträge werden nur in diesem Browser gespeichert. Dein Handy wird dadurch noch nicht verbunden oder geortet. Mit Export und Import kannst du deine Liste sichern.</p></div>
+      <div><strong>Kopplung per Code</strong><p>Mit „Gerät koppeln" bekommst du einen 6-stelligen Code für die Android-App. Danach meldet sich das Gerät regelmäßig beim Server. Es wird noch kein Standort übertragen.</p></div>
     </section>
     <section class="section-heading">
       <div><p class="eyebrow">ÜBERSICHT</p><h2>Meine Geräte</h2></div>
-      <button class="primary-button" id="addDevice" type="button"><span>＋</span> Gerät hinzufügen</button>
+      <div class="head-buttons"><button class="secondary-button" id="pairDevice" type="button">Gerät koppeln</button><button class="primary-button" id="addDevice" type="button"><span>＋</span> Gerät hinzufügen</button></div>
     </section>
     <section class="stats" aria-label="Geräteübersicht">
       <article class="stat-card"><span class="stat-icon">▣</span><div><strong id="deviceCount">0</strong><small>Gespeicherte Geräte</small></div></article>
@@ -64,13 +64,13 @@
       <div><p class="eyebrow">WEITERENTWICKLUNG</p><h2>Was als Nächstes kommt</h2><p>Wir bauen die Funktionen Schritt für Schritt und testen jede Version, bevor wir weitermachen.</p></div>
       <ol class="roadmap">
         <li class="done"><span>✓</span><div><strong>Dashboard und Geräteübersicht</strong><small>Erledigt</small></div></li>
-        <li class="current"><span>02</span><div><strong>Android-App und Gerät sicher koppeln</strong><small>Als Nächstes · App mit Gerätekennung vorhanden</small></div></li>
-        <li><span>03</span><div><strong>Standort und Gerätestatus</strong><small>Nach der Kopplung</small></div></li>
-        <li><span>04</span><div><strong>Anmeldung für das Dashboard</strong><small>Geplant</small></div></li>
-        <li><span>05</span><div><strong>Klingeln, Sperren, Fernlöschen</strong><small>Spätere Ausbaustufe · nur mit Bestätigung</small></div></li>
+        <li class="done"><span>✓</span><div><strong>Android-App koppeln und Lebenszeichen</strong><small>Erledigt · V006</small></div></li>
+        <li class="current"><span>03</span><div><strong>Standort und Gerätestatus</strong><small>Als Nächstes · nur mit sichtbarer Freigabe</small></div></li>
+        <li><span>04</span><div><strong>Klingeln</strong><small>Geplant</small></div></li>
+        <li><span>05</span><div><strong>Sperren und Fernlöschen</strong><small>Spätere Ausbaustufe · nur mit Bestätigung</small></div></li>
       </ol>
     </section>
-    <footer><span>Finde mein Android · V005</span><span>Privates Projekt · Keine heimliche Überwachung</span></footer>
+    <footer><span>Finde mein Android · V006</span><span>Privates Projekt · Keine heimliche Überwachung</span></footer>
   </main>
   <dialog id="deviceDialog">
     <form id="deviceForm">
@@ -89,15 +89,30 @@
     </form>
   </dialog>
   <dialog id="settingsDialog">
-    <div class="dialog-top"><div><p class="eyebrow">EINSTELLUNGEN</p><h2>Darstellung und PIN</h2></div><button class="close-button" id="closeSettings" type="button" aria-label="Schließen">×</button></div>
+    <div class="dialog-top"><div><p class="eyebrow">EINSTELLUNGEN</p><h2>Server, Darstellung und PIN</h2></div><button class="close-button" id="closeSettings" type="button" aria-label="Schließen">×</button></div>
     <label for="themeSelect">Darstellung</label>
     <select id="themeSelect"><option value="auto">Automatisch (wie das Handy)</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+    <h3 class="settings-heading">Server</h3>
+    <label for="adminPw">Server-Passwort</label>
+    <input id="adminPw" type="password" autocomplete="current-password" placeholder="Dein ADMIN_PASSWORD">
+    <label class="check-row"><input type="checkbox" id="rememberPw"> Auf diesem Gerät merken</label>
+    <p class="form-hint" id="serverStatus" role="status">Nicht verbunden.</p>
+    <div class="dialog-actions"><button class="secondary-button" id="clearAdminPw" type="button">Passwort entfernen</button><button class="primary-button" id="saveAdminPw" type="button">Verbinden</button></div>
+    <h3 class="settings-heading">PIN-Sperre</h3>
     <label for="newPin">PIN-Sperre (4 bis 8 Ziffern)</label>
     <input id="newPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Neue PIN">
     <input id="newPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Neue PIN wiederholen" style="margin-top:8px">
     <p class="form-hint" id="pinStatus" role="status"></p>
     <div class="dialog-actions"><button class="secondary-button" id="removePin" type="button">PIN entfernen</button><button class="primary-button" id="savePin" type="button">PIN speichern</button></div>
     <p class="form-hint">Die PIN schützt nur vor neugierigen Blicken in diesem Browser. Sie ersetzt keine Anmeldung am Server und lässt sich durch Löschen der Browserdaten umgehen.</p>
+  </dialog>
+  <dialog id="pairDialog">
+    <div class="dialog-top"><div><p class="eyebrow">KOPPELN</p><h2>Gerät koppeln</h2></div><button class="close-button" id="closePair" type="button" aria-label="Schließen">×</button></div>
+    <label for="pairName">Name des Geräts</label>
+    <input id="pairName" maxlength="40" placeholder="z. B. S20+ von Xhevat" autocomplete="off">
+    <div id="pairCodeBox" class="pair-code" hidden><div class="code-digits" id="pairCode"></div><p class="form-hint" id="pairTimer"></p></div>
+    <p class="form-hint" id="pairStatus" role="status">Öffne die Android-App und gib dort den Code ein, den du hier erzeugst.</p>
+    <div class="dialog-actions"><button class="secondary-button" id="cancelPair" type="button">Schließen</button><button class="primary-button" id="startPair" type="button">Code erzeugen</button></div>
   </dialog>
   <script src="app.js"></script>
 </body>

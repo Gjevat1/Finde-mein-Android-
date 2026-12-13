@@ -7,6 +7,12 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.os.Build;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.format.DateUtils;
+import android.widget.EditText;
+import org.json.JSONObject;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
@@ -22,6 +28,7 @@ import java.util.UUID;
 public class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION_REQUEST = 201;
     private TextView permissionStatus;
+    private TextView connection;
     private String deviceId;
 
     @Override
@@ -48,7 +55,7 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView version = new TextView(this);
-        version.setText("ANDROID-BEGLEIT-APP · V004");
+        version.setText("ANDROID-BEGLEIT-APP · V006");
         version.setTextColor(Color.rgb(39, 104, 216));
         version.setTextSize(12);
         version.setPadding(0, dp(7), 0, dp(24));
@@ -81,13 +88,88 @@ public class MainActivity extends Activity {
         idHint.setPadding(0, dp(8), 0, 0);
         root.addView(idHint);
 
-        addHeading(root, "Verbindungsstatus");
-        TextView connection = new TextView(this);
-        connection.setText("Noch nicht mit dem Dashboard verbunden");
-        connection.setTextColor(Color.rgb(140, 95, 25));
+        addHeading(root, "Verbindung zum Dashboard");
+        connection = new TextView(this);
         connection.setTextSize(14);
         connection.setPadding(0, 0, 0, dp(12));
         root.addView(connection);
+
+        EditText codeInput = new EditText(this);
+        codeInput.setHint("6-stelliger Code aus dem Dashboard");
+        codeInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        codeInput.setFilters(new InputFilter[] { new InputFilter.LengthFilter(6) });
+        codeInput.setTextColor(Color.rgb(20, 36, 58));
+        root.addView(codeInput);
+
+        Button pairButton = new Button(this);
+        pairButton.setText("Mit Dashboard koppeln");
+        pairButton.setOnClickListener(v -> {
+            String code = codeInput.getText().toString().trim();
+            if (code.length() != 6) {
+                Toast.makeText(this, "Bitte den 6-stelligen Code eingeben", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            pairButton.setEnabled(false);
+            new Thread(() -> {
+                String message;
+                try {
+                    JSONObject body = new JSONObject();
+                    body.put("code", code);
+                    body.put("deviceId", deviceId);
+                    body.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+                    ServerClient.Result result = ServerClient.post("/api/pair/complete", body, null);
+                    if (result.status == 200 && result.body.optBoolean("ok")) {
+                        Pairing.prefs(this).edit()
+                                .putString(Pairing.KEY_TOKEN, result.body.getString("token"))
+                                .putString(Pairing.KEY_NAME, result.body.optString("name", ""))
+                                .putLong(Pairing.KEY_LAST_OK, System.currentTimeMillis())
+                                .apply();
+                        Pairing.schedule(this);
+                        message = "Gekoppelt";
+                    } else {
+                        message = result.body.optString("error", "Fehler " + result.status);
+                    }
+                } catch (Exception e) {
+                    message = "Keine Verbindung zum Server";
+                }
+                final String shown = message;
+                runOnUiThread(() -> {
+                    pairButton.setEnabled(true);
+                    codeInput.setText("");
+                    Toast.makeText(this, shown, Toast.LENGTH_LONG).show();
+                    updateConnectionStatus();
+                });
+            }).start();
+        });
+        root.addView(pairButton);
+
+        Button testButton = new Button(this);
+        testButton.setText("Verbindung testen");
+        testButton.setOnClickListener(v -> {
+            if (!Pairing.isPaired(this)) {
+                Toast.makeText(this, "Noch nicht gekoppelt", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            testButton.setEnabled(false);
+            new Thread(() -> {
+                boolean ok = Pairing.sendHeartbeat(this);
+                runOnUiThread(() -> {
+                    testButton.setEnabled(true);
+                    Toast.makeText(this, ok && Pairing.isPaired(this) ? "Lebenszeichen gesendet" : (ok ? "Kopplung wurde vom Server abgelehnt" : "Server nicht erreichbar"), Toast.LENGTH_LONG).show();
+                    updateConnectionStatus();
+                });
+            }).start();
+        });
+        root.addView(testButton);
+
+        Button unpairButton = new Button(this);
+        unpairButton.setText("Kopplung auf diesem Gerät lösen");
+        unpairButton.setOnClickListener(v -> {
+            Pairing.unpair(this);
+            Toast.makeText(this, "Kopplung gelöst. Im Dashboard den Eintrag bei Bedarf entfernen.", Toast.LENGTH_LONG).show();
+            updateConnectionStatus();
+        });
+        root.addView(unpairButton);
 
         addHeading(root, "Standortfreigabe");
         permissionStatus = new TextView(this);
@@ -102,7 +184,7 @@ public class MainActivity extends Activity {
         root.addView(permissionButton);
 
         TextView note = new TextView(this);
-        note.setText("Hinweis: V004 erstellt zunächst die Gerätekennung und fragt die Standortberechtigung nur auf deinen Tastendruck ab. Es wird noch kein Standort übertragen oder im Hintergrund erfasst.");
+        note.setText("Hinweis: Nach der Kopplung sendet die App etwa alle 15 Minuten ein Lebenszeichen (ohne Standort). Android kann das bei Energiesparmodus verzögern. Die Standortberechtigung wird nur auf deinen Tastendruck abgefragt, ein Standort wird noch nicht übertragen.");
         note.setTextColor(Color.rgb(105, 119, 138));
         note.setTextSize(12);
         note.setPadding(0, dp(22), 0, 0);
@@ -110,6 +192,30 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         updatePermissionStatus();
+        updateConnectionStatus();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (connection != null) {
+            Pairing.schedule(this);
+            updateConnectionStatus();
+        }
+    }
+
+    private void updateConnectionStatus() {
+        SharedPreferences p = Pairing.prefs(this);
+        if (p.getString(Pairing.KEY_TOKEN, null) == null) {
+            connection.setTextColor(Color.rgb(140, 95, 25));
+            connection.setText("Noch nicht mit dem Dashboard gekoppelt");
+            return;
+        }
+        String name = p.getString(Pairing.KEY_NAME, "");
+        long last = p.getLong(Pairing.KEY_LAST_OK, 0);
+        String when = last == 0 ? "noch keins" : DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString();
+        connection.setTextColor(Color.rgb(28, 122, 62));
+        connection.setText("Gekoppelt als \"" + name + "\"\nLetztes Lebenszeichen: " + when);
     }
 
     private void addHeading(LinearLayout root, String text) {

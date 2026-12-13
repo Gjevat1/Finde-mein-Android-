@@ -1,0 +1,17 @@
+Finde mein Android – Update 006 (Kopplung)
+
+ORDNER "Web" (flach, auch am Handy hochladbar)
+  Alle 8 Dateien in GitHub hochladen und ersetzen: index.html, app.js, styles.css, sw.js, manifest.json, icon-192.png, icon-512.png, icon-maskable-512.png
+
+ORDNER "Android-App" (Android Studio, am Computer)
+  Ordner öffnen, Gradle-Sync, App aufs Handy installieren. Neu: Codeeingabe, Koppeln, Verbindung testen, Lebenszeichen alle ca. 15 Min.
+
+ABLAUF
+  1. Web-Dateien hochladen.
+  2. Dashboard: Zahnrad > Server-Passwort eintragen > Verbinden.
+  3. Dashboard: "Gerät koppeln" > Name > Code erzeugen.
+  4. Android-App: Code eingeben > "Mit Dashboard koppeln".
+  5. Dashboard zeigt "Verbunden".
+
+Server: https://gentle-base-8028.gjevat.workers.dev (bereits eingerichtet)
+Standort wird noch NICHT übertragen.

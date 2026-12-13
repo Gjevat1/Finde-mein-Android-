@@ -33,3 +33,12 @@ html.dark .device-status{background:#3a2e12;color:#f0c777}
 html.dark .stat-icon{background:#22344d}
 html.dark footer{color:#7f90a6}
 html.dark .close-button{color:#d7e4f2}
+
+.head-buttons{display:flex;gap:9px;flex-wrap:wrap}
+.device-status.online{background:#e3f4e8;color:#1c7a3e}
+.settings-heading{font-size:14px;margin:22px 0 0;padding-top:16px;border-top:1px solid #e6ebf1}
+.check-row{display:flex;align-items:center;gap:8px;font-weight:500}.check-row input{width:auto}
+.pair-code{text-align:center;margin-top:16px}.code-digits{font-size:40px;font-weight:800;letter-spacing:8px;color:#14243a;background:#eaf3ff;border-radius:12px;padding:16px 8px}
+html.dark .device-status.online{background:#173a28;color:#7fd59b}
+html.dark .settings-heading{border-color:#26364d}
+html.dark .code-digits{background:#16304f;color:#e6edf6}

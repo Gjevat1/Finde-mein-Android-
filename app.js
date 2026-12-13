@@ -40,19 +40,109 @@ function newId() {
   return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 }
 
-function renderDevices() {
-  const devices = loadDevices();
-  document.getElementById("deviceCount").textContent = String(devices.length);
-  document.getElementById("onlineCount").textContent = "0";
+const SERVER_URL = "https://gentle-base-8028.gjevat.workers.dev";
+const ADMIN_KEY = "finde-mein-android-admin";
+const ONLINE_MS = 35 * 60 * 1000;
+let serverDevices = [];
+let serverNow = Date.now();
+let serverState = "none"; // none | ok | auth | error
 
-  if (!devices.length) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">▣</div><strong>Noch keine Geräte vorhanden</strong><p>Füge dein erstes eigenes Android-Gerät hinzu. Die echte Kopplung folgt in einem späteren Schritt.</p><button class="text-button" id="emptyAdd" type="button">Erstes Gerät hinzufügen →</button></div>';
-    document.getElementById("emptyAdd").addEventListener("click", () => openDialog());
+function getAdminPassword() {
+  try { return sessionStorage.getItem(ADMIN_KEY) || localStorage.getItem(ADMIN_KEY) || ""; } catch { return ""; }
+}
+
+async function api(method, path, body) {
+  const res = await fetch(SERVER_URL + path, {
+    method,
+    headers: { "Authorization": "Bearer " + getAdminPassword(), "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (!res.ok) {
+    const err = new Error(data.error || ("Fehler " + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+async function refreshServer() {
+  if (!getAdminPassword()) {
+    serverState = "none";
+    serverDevices = [];
+  } else {
+    try {
+      const data = await api("GET", "/api/devices");
+      serverDevices = data.devices || [];
+      serverNow = data.now || Date.now();
+      serverState = "ok";
+    } catch (err) {
+      serverState = err.status === 401 ? "auth" : "error";
+      if (err.status === 401) serverDevices = [];
+    }
+  }
+  renderDevices();
+}
+
+function ageText(ms) {
+  const min = Math.max(1, Math.round(ms / 60000));
+  if (min < 60) return min + " Min.";
+  const h = Math.round(min / 60);
+  if (h < 24) return h + " Std.";
+  return Math.round(h / 24) + " Tg.";
+}
+
+function statusOf(server) {
+  if (!server) return { text: "Nicht verbunden", online: false };
+  if (!server.last_seen) return { text: "Noch nie gesehen", online: false };
+  const age = serverNow - server.last_seen;
+  if (age < ONLINE_MS) return { text: "Verbunden", online: true };
+  return { text: "Zuletzt gesehen vor " + ageText(age), online: false };
+}
+
+function mergedList() {
+  const local = loadDevices();
+  const used = new Set();
+  const out = [];
+  local.forEach((d) => {
+    const server = d.deviceId ? serverDevices.find(s => s.id === d.deviceId) : null;
+    if (server) used.add(server.id);
+    out.push({ local: d, server: server || null });
+  });
+  serverDevices.forEach((s) => {
+    if (!used.has(s.id)) out.push({ local: null, server: s });
+  });
+  return out;
+}
+
+async function removeItem(item) {
+  const text = item.server ? "Gerät entfernen und die Kopplung am Server lösen?" : "Diesen lokalen Geräteeintrag entfernen?";
+  if (!confirm(text)) return;
+  if (item.server) {
+    try { await api("DELETE", "/api/devices/" + encodeURIComponent(item.server.id)); }
+    catch (err) { showMessage("Server: " + err.message); return; }
+  }
+  if (item.local) saveDevices(loadDevices().filter(x => x.id !== item.local.id));
+  await refreshServer();
+}
+
+function renderDevices() {
+  const items = mergedList();
+  const online = items.filter(i => statusOf(i.server).online).length;
+  document.getElementById("deviceCount").textContent = String(items.length);
+  document.getElementById("onlineCount").textContent = String(online);
+
+  if (!items.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">▣</div><strong>Noch keine Geräte vorhanden</strong><p>Koppel dein erstes Android-Gerät mit einem Code oder lege einen Eintrag von Hand an.</p><button class="text-button" id="emptyAdd" type="button">Gerät koppeln →</button></div>';
+    document.getElementById("emptyAdd").addEventListener("click", openPair);
     return;
   }
 
   list.replaceChildren();
-  devices.forEach((device) => {
+  items.forEach((item) => {
+    const device = item.local;
+    const server = item.server;
     const row = document.createElement("article");
     row.className = "device-row";
     const symbol = document.createElement("div");
@@ -61,42 +151,44 @@ function renderDevices() {
     const info = document.createElement("div");
     info.className = "device-info";
     const name = document.createElement("strong");
-    name.textContent = device.name;
+    name.textContent = (device && device.name) || server.name;
     const model = document.createElement("small");
-    model.textContent = device.model || "Android-Gerät · Noch nicht gekoppelt";
+    model.textContent = (device && device.model) || (server && server.model) || (server ? "Android-Gerät · gekoppelt" : "Android-Gerät · Noch nicht gekoppelt");
     info.append(name, model);
-    if (device.note) {
+    if (device && device.note) {
       const note = document.createElement("small");
       note.className = "device-note";
       note.textContent = device.note;
       info.append(note);
     }
-    if (device.deviceId) {
+    const idValue = (device && device.deviceId) || (server && server.id);
+    if (idValue) {
       const did = document.createElement("small");
       did.className = "device-id";
-      did.textContent = "Kennung: " + device.deviceId;
+      did.textContent = "Kennung: " + idValue;
       info.append(did);
     }
+    const st = statusOf(server);
     const status = document.createElement("span");
-    status.className = "device-status";
-    status.textContent = "Nicht verbunden";
-    const edit = document.createElement("button");
-    edit.className = "edit-device";
-    edit.type = "button";
-    edit.textContent = "✎";
-    edit.setAttribute("aria-label", device.name + " bearbeiten");
-    edit.addEventListener("click", () => openDialog(device));
+    status.className = "device-status" + (st.online ? " online" : "");
+    status.textContent = st.text;
+    row.append(symbol, info, status);
+    if (device) {
+      const edit = document.createElement("button");
+      edit.className = "edit-device";
+      edit.type = "button";
+      edit.textContent = "✎";
+      edit.setAttribute("aria-label", device.name + " bearbeiten");
+      edit.addEventListener("click", () => openDialog(device));
+      row.append(edit);
+    }
     const remove = document.createElement("button");
     remove.className = "remove-device";
     remove.type = "button";
     remove.textContent = "×";
-    remove.setAttribute("aria-label", device.name + " entfernen");
-    remove.addEventListener("click", () => {
-      if (!confirm("Diesen lokalen Geräteeintrag entfernen?")) return;
-      saveDevices(loadDevices().filter(item => item.id !== device.id));
-      renderDevices();
-    });
-    row.append(symbol, info, status, edit, remove);
+    remove.setAttribute("aria-label", name.textContent + " entfernen");
+    remove.addEventListener("click", () => removeItem(item));
+    row.append(remove);
     list.append(row);
   });
 }
@@ -300,6 +392,112 @@ document.getElementById("removePin").addEventListener("click", () => {
 let unlocked = false;
 try { unlocked = sessionStorage.getItem("finde-mein-android-unlocked") === "1"; } catch {}
 if (!unlocked) lock();
+
+// ---- Server-Passwort (Einstellungen) ----
+const adminPw = document.getElementById("adminPw");
+const rememberPw = document.getElementById("rememberPw");
+const serverStatus = document.getElementById("serverStatus");
+
+function describeServer() {
+  if (serverState === "ok") return "Mit dem Server verbunden. " + serverDevices.length + " gekoppelte(s) Gerät(e).";
+  if (serverState === "auth") return "Falsches Passwort.";
+  if (serverState === "error") return "Server nicht erreichbar.";
+  return "Nicht verbunden. Trage das Server-Passwort ein.";
+}
+document.getElementById("saveAdminPw").addEventListener("click", async () => {
+  const pw = adminPw.value;
+  if (!pw) { serverStatus.textContent = "Bitte ein Passwort eintragen."; return; }
+  try {
+    sessionStorage.setItem(ADMIN_KEY, pw);
+    if (rememberPw.checked) localStorage.setItem(ADMIN_KEY, pw); else localStorage.removeItem(ADMIN_KEY);
+  } catch { serverStatus.textContent = "Speichern nicht möglich."; return; }
+  serverStatus.textContent = "Verbinde …";
+  await refreshServer();
+  if (serverState === "auth") {
+    try { sessionStorage.removeItem(ADMIN_KEY); localStorage.removeItem(ADMIN_KEY); } catch {}
+  }
+  serverStatus.textContent = describeServer();
+  if (serverState === "ok") adminPw.value = "";
+});
+document.getElementById("clearAdminPw").addEventListener("click", async () => {
+  try { sessionStorage.removeItem(ADMIN_KEY); localStorage.removeItem(ADMIN_KEY); } catch {}
+  adminPw.value = "";
+  await refreshServer();
+  serverStatus.textContent = describeServer();
+});
+document.getElementById("openSettings").addEventListener("click", () => {
+  serverStatus.textContent = describeServer();
+  rememberPw.checked = !!(function () { try { return localStorage.getItem(ADMIN_KEY); } catch { return ""; } })();
+});
+
+// ---- Gerät koppeln ----
+const pairDialog = document.getElementById("pairDialog");
+const pairName = document.getElementById("pairName");
+const pairCodeBox = document.getElementById("pairCodeBox");
+const pairCode = document.getElementById("pairCode");
+const pairTimerEl = document.getElementById("pairTimer");
+const pairStatus = document.getElementById("pairStatus");
+let pairClock = null;
+let pairPoll = null;
+let pairKnown = new Set();
+let pairExpires = 0;
+
+function stopPair() {
+  clearInterval(pairClock);
+  clearInterval(pairPoll);
+  pairClock = pairPoll = null;
+}
+function openPair() {
+  stopPair();
+  pairName.value = "";
+  pairCodeBox.hidden = true;
+  pairStatus.textContent = "Öffne die Android-App und gib dort den Code ein, den du hier erzeugst.";
+  document.getElementById("startPair").disabled = false;
+  pairDialog.showModal();
+  pairName.focus();
+}
+document.getElementById("pairDevice").addEventListener("click", openPair);
+document.getElementById("closePair").addEventListener("click", () => { stopPair(); pairDialog.close(); });
+document.getElementById("cancelPair").addEventListener("click", () => { stopPair(); pairDialog.close(); });
+pairDialog.addEventListener("close", stopPair);
+
+document.getElementById("startPair").addEventListener("click", async () => {
+  const name = pairName.value.trim();
+  if (!name) { pairStatus.textContent = "Bitte einen Namen eintragen."; return; }
+  if (!getAdminPassword()) { pairStatus.textContent = "Bitte zuerst unter ⚙ das Server-Passwort eintragen."; return; }
+  pairStatus.textContent = "Erzeuge Code …";
+  try {
+    await refreshServer();
+    if (serverState !== "ok") { pairStatus.textContent = describeServer(); return; }
+    pairKnown = new Set(serverDevices.map(s => s.id));
+    const res = await api("POST", "/api/pair/start", { name });
+    pairCode.textContent = res.code.slice(0, 3) + " " + res.code.slice(3);
+    pairCodeBox.hidden = false;
+    pairExpires = Date.now() + res.expiresInSeconds * 1000;
+    pairStatus.textContent = "Warte auf das Gerät … Gib den Code in der Android-App ein.";
+    stopPair();
+    pairClock = setInterval(() => {
+      const left = Math.max(0, Math.round((pairExpires - Date.now()) / 1000));
+      pairTimerEl.textContent = left > 0 ? "Der Code gilt noch " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " Minuten." : "Der Code ist abgelaufen. Erzeuge einen neuen.";
+      if (left === 0) stopPair();
+    }, 1000);
+    pairPoll = setInterval(async () => {
+      await refreshServer();
+      const fresh = serverDevices.find(s => !pairKnown.has(s.id));
+      if (fresh) {
+        stopPair();
+        pairCodeBox.hidden = true;
+        pairStatus.textContent = "Gekoppelt: " + fresh.name + " ✓";
+      }
+    }, 4000);
+  } catch (err) {
+    pairStatus.textContent = err.status === 401 ? "Falsches Passwort." : ("Fehler: " + err.message);
+  }
+});
+
+refreshServer();
+setInterval(() => { if (!document.hidden) refreshServer(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshServer(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
