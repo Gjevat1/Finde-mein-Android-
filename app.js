@@ -41,34 +41,52 @@ function newId() {
 }
 
 const SERVER_URL = "https://gentle-base-8028.gjevat.workers.dev";
-const ADMIN_KEY = "finde-mein-android-admin";
+const TOKEN_KEY = "finde-mein-android-session";
+const SKIP_KEY = "finde-mein-android-skip-auth";
 const ONLINE_MS = 35 * 60 * 1000;
 let serverDevices = [];
 let serverNow = Date.now();
 let serverState = "none"; // none | ok | auth | error
+let accountEmail = "";
 
-function getAdminPassword() {
-  try { return sessionStorage.getItem(ADMIN_KEY) || localStorage.getItem(ADMIN_KEY) || ""; } catch { return ""; }
+function getToken() {
+  try { return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+}
+function setToken(token, remember) {
+  try {
+    sessionStorage.setItem(TOKEN_KEY, token);
+    if (remember) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY);
+  } catch {}
+}
+function clearToken() {
+  try { sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); } catch {}
+  accountEmail = "";
 }
 
-async function api(method, path, body) {
-  const res = await fetch(SERVER_URL + path, {
-    method,
-    headers: { "Authorization": "Bearer " + getAdminPassword(), "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined
-  });
+async function api(method, path, body, opts = {}) {
+  const headers = { "Content-Type": "application/json" };
+  const token = getToken();
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(SERVER_URL + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   let data = {};
   try { data = await res.json(); } catch {}
   if (!res.ok) {
     const err = new Error(data.error || ("Fehler " + res.status));
     err.status = res.status;
+    if (res.status === 401 && !opts.noAuthRedirect) {
+      clearToken();
+      serverState = "auth";
+      serverDevices = [];
+      renderDevices();
+      showAuth("Bitte melde dich an.");
+    }
     throw err;
   }
   return data;
 }
 
 async function refreshServer() {
-  if (!getAdminPassword()) {
+  if (!getToken()) {
     serverState = "none";
     serverDevices = [];
   } else {
@@ -76,10 +94,10 @@ async function refreshServer() {
       const data = await api("GET", "/api/devices");
       serverDevices = data.devices || [];
       serverNow = data.now || Date.now();
+      accountEmail = data.email || accountEmail;
       serverState = "ok";
     } catch (err) {
-      serverState = err.status === 401 ? "auth" : "error";
-      if (err.status === 401) serverDevices = [];
+      if (err.status !== 401) serverState = "error";
     }
   }
   renderDevices();
@@ -393,41 +411,111 @@ let unlocked = false;
 try { unlocked = sessionStorage.getItem("finde-mein-android-unlocked") === "1"; } catch {}
 if (!unlocked) lock();
 
-// ---- Server-Passwort (Einstellungen) ----
-const adminPw = document.getElementById("adminPw");
-const rememberPw = document.getElementById("rememberPw");
-const serverStatus = document.getElementById("serverStatus");
+// ---- Konto (Anmelden / Registrieren) ----
+const authScreen = document.getElementById("authScreen");
+const authForm = document.getElementById("authForm");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authPassword2 = document.getElementById("authPassword2");
+const authInvite = document.getElementById("authInvite");
+const authRemember = document.getElementById("authRemember");
+const authConsent = document.getElementById("authConsent");
+const authConsentRow = document.getElementById("authConsentRow");
+const authError = document.getElementById("authError");
+const authSubmit = document.getElementById("authSubmit");
+const tabLogin = document.getElementById("tabLogin");
+const tabRegister = document.getElementById("tabRegister");
+let authMode = "login";
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const reg = mode === "register";
+  tabLogin.classList.toggle("active", !reg);
+  tabRegister.classList.toggle("active", reg);
+  authPassword2.hidden = !reg;
+  authInvite.hidden = !reg;
+  authConsentRow.hidden = !reg;
+  authPassword.autocomplete = reg ? "new-password" : "current-password";
+  authSubmit.textContent = reg ? "Konto erstellen" : "Anmelden";
+  authError.textContent = "";
+}
+function showAuth(message) {
+  authScreen.hidden = false;
+  authError.textContent = message || "";
+  setTimeout(() => authEmail.focus(), 50);
+}
+tabLogin.addEventListener("click", () => setAuthMode("login"));
+tabRegister.addEventListener("click", () => setAuthMode("register"));
+document.getElementById("authSkip").addEventListener("click", () => {
+  try { sessionStorage.setItem(SKIP_KEY, "1"); } catch {}
+  authScreen.hidden = true;
+});
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  if (authMode === "register") {
+    if (password.length < 10) { authError.textContent = "Das Passwort braucht mindestens 10 Zeichen."; return; }
+    if (password !== authPassword2.value) { authError.textContent = "Die beiden Passwörter stimmen nicht überein."; return; }
+    if (!authConsent.checked) { authError.textContent = "Bitte bestätige die Datenschutzhinweise."; return; }
+  }
+  authSubmit.disabled = true;
+  authError.textContent = "";
+  try {
+    const body = { email, password };
+    if (authMode === "register") body.inviteCode = authInvite.value.trim();
+    const res = await api("POST", authMode === "register" ? "/api/register" : "/api/login", body, { noAuthRedirect: true });
+    setToken(res.token, authRemember.checked);
+    accountEmail = res.email || email;
+    authPassword.value = authPassword2.value = "";
+    authScreen.hidden = true;
+    await refreshServer();
+  } catch (err) {
+    authError.textContent = err.status ? err.message : "Server nicht erreichbar. Bitte später erneut versuchen.";
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
 
 function describeServer() {
   if (serverState === "ok") return "Mit dem Server verbunden. " + serverDevices.length + " gekoppelte(s) Gerät(e).";
-  if (serverState === "auth") return "Falsches Passwort.";
   if (serverState === "error") return "Server nicht erreichbar.";
-  return "Nicht verbunden. Trage das Server-Passwort ein.";
+  return "Nicht angemeldet.";
 }
-document.getElementById("saveAdminPw").addEventListener("click", async () => {
-  const pw = adminPw.value;
-  if (!pw) { serverStatus.textContent = "Bitte ein Passwort eintragen."; return; }
+function updateAccountInfo() {
+  const info = document.getElementById("accountInfo");
+  info.textContent = getToken() ? "Angemeldet als " + (accountEmail || "…") + ". " + describeServer() : "Nicht angemeldet.";
+  document.getElementById("logoutBtn").hidden = !getToken();
+  document.getElementById("loginBtn").hidden = !!getToken();
+}
+document.getElementById("openSettings").addEventListener("click", updateAccountInfo);
+document.getElementById("loginBtn").addEventListener("click", () => { settingsDialog.close(); setAuthMode("login"); showAuth(); });
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  try { await api("POST", "/api/logout", null, { noAuthRedirect: true }); } catch {}
+  clearToken();
+  serverDevices = [];
+  serverState = "none";
+  renderDevices();
+  settingsDialog.close();
+  setAuthMode("login");
+  showAuth();
+});
+document.getElementById("deleteAccount").addEventListener("click", async () => {
+  const pw = document.getElementById("deletePw").value;
+  const info = document.getElementById("accountInfo");
+  if (!pw) { info.textContent = "Bitte das Passwort zur Bestätigung eintragen."; return; }
+  if (!confirm("Konto und alle gekoppelten Geräte wirklich endgültig löschen?")) return;
   try {
-    sessionStorage.setItem(ADMIN_KEY, pw);
-    if (rememberPw.checked) localStorage.setItem(ADMIN_KEY, pw); else localStorage.removeItem(ADMIN_KEY);
-  } catch { serverStatus.textContent = "Speichern nicht möglich."; return; }
-  serverStatus.textContent = "Verbinde …";
-  await refreshServer();
-  if (serverState === "auth") {
-    try { sessionStorage.removeItem(ADMIN_KEY); localStorage.removeItem(ADMIN_KEY); } catch {}
+    await api("POST", "/api/account/delete", { password: pw }, { noAuthRedirect: true });
+    clearToken();
+    serverDevices = [];
+    serverState = "none";
+    document.getElementById("deletePw").value = "";
+    renderDevices();
+    info.textContent = "Konto gelöscht.";
+  } catch (err) {
+    info.textContent = err.message;
   }
-  serverStatus.textContent = describeServer();
-  if (serverState === "ok") adminPw.value = "";
-});
-document.getElementById("clearAdminPw").addEventListener("click", async () => {
-  try { sessionStorage.removeItem(ADMIN_KEY); localStorage.removeItem(ADMIN_KEY); } catch {}
-  adminPw.value = "";
-  await refreshServer();
-  serverStatus.textContent = describeServer();
-});
-document.getElementById("openSettings").addEventListener("click", () => {
-  serverStatus.textContent = describeServer();
-  rememberPw.checked = !!(function () { try { return localStorage.getItem(ADMIN_KEY); } catch { return ""; } })();
 });
 
 // ---- Gerät koppeln ----
@@ -464,7 +552,7 @@ pairDialog.addEventListener("close", stopPair);
 document.getElementById("startPair").addEventListener("click", async () => {
   const name = pairName.value.trim();
   if (!name) { pairStatus.textContent = "Bitte einen Namen eintragen."; return; }
-  if (!getAdminPassword()) { pairStatus.textContent = "Bitte zuerst unter ⚙ das Server-Passwort eintragen."; return; }
+  if (!getToken()) { stopPair(); pairDialog.close(); setAuthMode("login"); showAuth("Bitte zuerst anmelden."); return; }
   pairStatus.textContent = "Erzeuge Code …";
   try {
     await refreshServer();
@@ -491,10 +579,13 @@ document.getElementById("startPair").addEventListener("click", async () => {
       }
     }, 4000);
   } catch (err) {
-    pairStatus.textContent = err.status === 401 ? "Falsches Passwort." : ("Fehler: " + err.message);
+    if (err.status !== 401) pairStatus.textContent = "Fehler: " + err.message;
   }
 });
 
+let skipped = false;
+try { skipped = sessionStorage.getItem(SKIP_KEY) === "1"; } catch {}
+if (!getToken() && !skipped) showAuth();
 refreshServer();
 setInterval(() => { if (!document.hidden) refreshServer(); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshServer(); });

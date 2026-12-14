@@ -1,6 +1,6 @@
-const VERSION = "v006";
+const VERSION = "v007";
 const CACHE_NAME = "finde-mein-android-" + VERSION;
-const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./datenschutz.html", "./impressum.html"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));

@@ -42,3 +42,19 @@ html.dark .close-button{color:#d7e4f2}
 html.dark .device-status.online{background:#173a28;color:#7fd59b}
 html.dark .settings-heading{border-color:#26364d}
 html.dark .code-digits{background:#16304f;color:#e6edf6}
+
+.auth-screen{z-index:90;overflow:auto}
+.auth-box{width:min(380px,100%)}
+.auth-box input{text-align:left;font-size:15px;letter-spacing:0;margin-bottom:10px;width:100%;padding:12px;border-radius:8px;border:1px solid #dbe2eb;background:#fff;color:#17263a}
+.auth-box input[type=checkbox]{width:auto;margin:0;padding:0}
+.auth-box .check-row{color:#cfdceb;font-size:13px;font-weight:500;margin:6px 0;justify-content:flex-start;text-align:left}
+.auth-box a{color:#8fbce7}
+.auth-tabs{display:flex;gap:6px;margin:14px 0 16px;background:#1d3350;border-radius:10px;padding:4px}
+.auth-tab{flex:1;border:0;background:none;color:#aabbd0;padding:9px;border-radius:7px;font:600 13px "DM Sans",Arial,sans-serif;cursor:pointer}
+.auth-tab.active{background:#2768d8;color:#fff}
+.auth-skip{border:0;background:none;color:#8fbce7;margin-top:16px;font:600 12px "DM Sans",Arial,sans-serif;cursor:pointer;text-decoration:underline}
+.danger-box{margin-top:16px;border:1px solid #f0c9c4;border-radius:10px;padding:10px 12px}.danger-box summary{cursor:pointer;font-size:12px;font-weight:700;color:#b3261e}
+footer a{color:inherit}
+html.dark .danger-box{border-color:#5a2c28}
+.doc{max-width:720px;margin:auto;padding:36px 20px;line-height:1.65;font-size:14px}.doc h1{font-size:28px}.doc h2{font-size:18px;margin-top:28px}.doc .todo{background:#fff5df;border:1px solid #f0dca8;border-radius:8px;padding:10px 12px;font-size:12px}
+html.dark .doc{color:#e6edf6}html.dark .doc .todo{background:#3a2e12;border-color:#5b4a1d}

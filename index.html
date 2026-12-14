@@ -6,14 +6,32 @@
   <meta name="theme-color" content="#14243a">
   <script>(function(){try{var t=localStorage.getItem("finde-mein-android-theme")||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}})()</script>
   <meta name="description" content="Finde mein Android – sichere Verwaltung eigener Android-Geräte.">
-  <title>Finde mein Android · V006</title>
+  <title>Finde mein Android · V007</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="lockScreen" class="lock-screen" hidden>
+  <div id="authScreen" class="lock-screen auth-screen" hidden>
+    <div class="lock-box auth-box">
+      <div class="brand-mark lock-mark">⌖</div>
+      <h2>Finde mein Android</h2>
+      <div class="auth-tabs"><button id="tabLogin" class="auth-tab active" type="button">Anmelden</button><button id="tabRegister" class="auth-tab" type="button">Registrieren</button></div>
+      <form id="authForm">
+        <input id="authEmail" type="email" autocomplete="email" placeholder="E-Mail" required>
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Passwort" required>
+        <input id="authPassword2" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" hidden>
+        <input id="authInvite" type="text" autocomplete="off" placeholder="Einladungscode (falls verlangt)" hidden>
+        <label class="check-row"><input type="checkbox" id="authRemember" checked> Angemeldet bleiben</label>
+        <label class="check-row" id="authConsentRow" hidden><input type="checkbox" id="authConsent"> <span>Ich habe die <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutzhinweise</a> gelesen.</span></label>
+        <p class="lock-error" id="authError" role="alert"></p>
+        <button class="primary-button" id="authSubmit" type="submit">Anmelden</button>
+      </form>
+      <button class="auth-skip" id="authSkip" type="button">Ohne Konto fortfahren</button>
+    </div>
+  </div>
+    <div id="lockScreen" class="lock-screen" hidden>
     <form id="lockForm" class="lock-box" autocomplete="off">
       <div class="brand-mark lock-mark">⌖</div>
       <h2>Finde mein Android</h2>
@@ -28,7 +46,7 @@
       <span class="brand-mark">⌖</span>
       <span><strong>Finde mein Android</strong><small>Geräteverwaltung</small></span>
     </a>
-    <div class="top-right"><button class="icon-button" id="openSettings" type="button" aria-label="Einstellungen">⚙</button><span class="version">V006</span></div>
+    <div class="top-right"><button class="icon-button" id="openSettings" type="button" aria-label="Einstellungen">⚙</button><span class="version">V007</span></div>
   </header>
   <main class="shell">
     <section class="welcome">
@@ -41,7 +59,7 @@
     </section>
     <section class="notice" aria-live="polite">
       <span class="notice-icon">i</span>
-      <div><strong>Kopplung per Code</strong><p>Mit „Gerät koppeln" bekommst du einen 6-stelligen Code für die Android-App. Danach meldet sich das Gerät regelmäßig beim Server. Es wird noch kein Standort übertragen.</p></div>
+      <div><strong>Dein Konto, deine Geräte</strong><p>Melde dich mit deiner E-Mail an. Du siehst nur deine eigenen Geräte. Mit „Gerät koppeln" bekommst du einen 6-stelligen Code für die Android-App. Es wird noch kein Standort übertragen.</p></div>
     </section>
     <section class="section-heading">
       <div><p class="eyebrow">ÜBERSICHT</p><h2>Meine Geräte</h2></div>
@@ -64,13 +82,13 @@
       <div><p class="eyebrow">WEITERENTWICKLUNG</p><h2>Was als Nächstes kommt</h2><p>Wir bauen die Funktionen Schritt für Schritt und testen jede Version, bevor wir weitermachen.</p></div>
       <ol class="roadmap">
         <li class="done"><span>✓</span><div><strong>Dashboard und Geräteübersicht</strong><small>Erledigt</small></div></li>
-        <li class="done"><span>✓</span><div><strong>Android-App koppeln und Lebenszeichen</strong><small>Erledigt · V006</small></div></li>
+        <li class="done"><span>✓</span><div><strong>Android-App koppeln und Lebenszeichen</strong><small>Erledigt · V007</small></div></li>
         <li class="current"><span>03</span><div><strong>Standort und Gerätestatus</strong><small>Als Nächstes · nur mit sichtbarer Freigabe</small></div></li>
         <li><span>04</span><div><strong>Klingeln</strong><small>Geplant</small></div></li>
         <li><span>05</span><div><strong>Sperren und Fernlöschen</strong><small>Spätere Ausbaustufe · nur mit Bestätigung</small></div></li>
       </ol>
     </section>
-    <footer><span>Finde mein Android · V006</span><span>Privates Projekt · Keine heimliche Überwachung</span></footer>
+    <footer><span>Finde mein Android · V007</span><span>Keine heimliche Überwachung · <a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></span></footer>
   </main>
   <dialog id="deviceDialog">
     <form id="deviceForm">
@@ -89,15 +107,17 @@
     </form>
   </dialog>
   <dialog id="settingsDialog">
-    <div class="dialog-top"><div><p class="eyebrow">EINSTELLUNGEN</p><h2>Server, Darstellung und PIN</h2></div><button class="close-button" id="closeSettings" type="button" aria-label="Schließen">×</button></div>
+    <div class="dialog-top"><div><p class="eyebrow">EINSTELLUNGEN</p><h2>Konto, Darstellung und PIN</h2></div><button class="close-button" id="closeSettings" type="button" aria-label="Schließen">×</button></div>
     <label for="themeSelect">Darstellung</label>
     <select id="themeSelect"><option value="auto">Automatisch (wie das Handy)</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
-    <h3 class="settings-heading">Server</h3>
-    <label for="adminPw">Server-Passwort</label>
-    <input id="adminPw" type="password" autocomplete="current-password" placeholder="Dein ADMIN_PASSWORD">
-    <label class="check-row"><input type="checkbox" id="rememberPw"> Auf diesem Gerät merken</label>
-    <p class="form-hint" id="serverStatus" role="status">Nicht verbunden.</p>
-    <div class="dialog-actions"><button class="secondary-button" id="clearAdminPw" type="button">Passwort entfernen</button><button class="primary-button" id="saveAdminPw" type="button">Verbinden</button></div>
+    <h3 class="settings-heading">Konto</h3>
+    <p class="form-hint" id="accountInfo" role="status">Nicht angemeldet.</p>
+    <div class="dialog-actions"><button class="secondary-button" id="logoutBtn" type="button">Abmelden</button><button class="primary-button" id="loginBtn" type="button">Anmelden</button></div>
+    <details class="danger-box"><summary>Konto löschen</summary>
+      <p class="form-hint">Löscht dein Konto und alle gekoppelten Geräte auf dem Server. Das lässt sich nicht rückgängig machen.</p>
+      <input id="deletePw" type="password" autocomplete="current-password" placeholder="Passwort zur Bestätigung">
+      <button class="secondary-button" id="deleteAccount" type="button" style="margin-top:8px">Konto endgültig löschen</button>
+    </details>
     <h3 class="settings-heading">PIN-Sperre</h3>
     <label for="newPin">PIN-Sperre (4 bis 8 Ziffern)</label>
     <input id="newPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Neue PIN">
