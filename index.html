@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#14243a">
   <script>(function(){try{var t=localStorage.getItem("finde-mein-android-theme")||"auto";var d=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}})()</script>
   <meta name="description" content="Finde mein Android – sichere Verwaltung eigener Android-Geräte.">
-  <title>Finde mein Android · V007</title>
+  <title>Finde mein Android · V009</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -46,7 +46,7 @@
       <span class="brand-mark">⌖</span>
       <span><strong>Finde mein Android</strong><small>Geräteverwaltung</small></span>
     </a>
-    <div class="top-right"><button class="icon-button" id="openSettings" type="button" aria-label="Einstellungen">⚙</button><span class="version">V007</span></div>
+    <div class="top-right"><button class="icon-button" id="openSettings" type="button" aria-label="Einstellungen">⚙</button><span class="version">V009</span></div>
   </header>
   <main class="shell">
     <section class="welcome">
@@ -88,7 +88,7 @@
         <li><span>05</span><div><strong>Sperren und Fernlöschen</strong><small>Spätere Ausbaustufe · nur mit Bestätigung</small></div></li>
       </ol>
     </section>
-    <footer><span>Finde mein Android · V007</span><span>Keine heimliche Überwachung · <a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></span></footer>
+    <footer><span>Finde mein Android · V009</span><span>Keine heimliche Überwachung · <a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></span></footer>
   </main>
   <dialog id="deviceDialog">
     <form id="deviceForm">
@@ -132,6 +132,7 @@
     <input id="pairName" maxlength="40" placeholder="z. B. S20+ von Xhevat" autocomplete="off">
     <div id="pairCodeBox" class="pair-code" hidden><div class="code-digits" id="pairCode"></div><p class="form-hint" id="pairTimer"></p></div>
     <p class="form-hint" id="pairStatus" role="status">Öffne die Android-App und gib dort den Code ein, den du hier erzeugst.</p>
+    <a class="secondary-button app-link" id="appLink" href="#" target="_blank" rel="noopener" hidden>Android-App herunterladen</a>
     <div class="dialog-actions"><button class="secondary-button" id="cancelPair" type="button">Schließen</button><button class="primary-button" id="startPair" type="button">Code erzeugen</button></div>
   </dialog>
   <script src="app.js"></script>

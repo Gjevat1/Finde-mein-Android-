@@ -545,6 +545,11 @@ function openPair() {
   pairName.focus();
 }
 document.getElementById("pairDevice").addEventListener("click", openPair);
+
+// Link zur Android-App (z. B. .apk als GitHub-Release). Hier eintragen, dann erscheint der Button im Kopplungsfenster.
+const APP_URL = "https://github.com/Gjevat1/Finde-mein-Android-App/releases/latest/download/Finde-mein-Android.apk";
+const appLink = document.getElementById("appLink");
+if (APP_URL) { appLink.href = APP_URL; appLink.hidden = false; }
 document.getElementById("closePair").addEventListener("click", () => { stopPair(); pairDialog.close(); });
 document.getElementById("cancelPair").addEventListener("click", () => { stopPair(); pairDialog.close(); });
 pairDialog.addEventListener("close", stopPair);

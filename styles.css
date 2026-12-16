@@ -58,3 +58,22 @@ footer a{color:inherit}
 html.dark .danger-box{border-color:#5a2c28}
 .doc{max-width:720px;margin:auto;padding:36px 20px;line-height:1.65;font-size:14px}.doc h1{font-size:28px}.doc h2{font-size:18px;margin-top:28px}.doc .todo{background:#fff5df;border:1px solid #f0dca8;border-radius:8px;padding:10px 12px;font-size:12px}
 html.dark .doc{color:#e6edf6}html.dark .doc .todo{background:#3a2e12;border-color:#5b4a1d}
+
+/* V009 – Darstellung auf kleinen Bildschirmen */
+html,body{max-width:100%;overflow-x:hidden}
+.shell{width:100%;min-width:0}
+.welcome>div:first-child{min-width:0}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat-card,.stat-card>div{min-width:0}
+.stat-card small{overflow-wrap:anywhere}
+.tool-row{padding:0 0 6px}
+.close-button{display:grid;place-items:center;line-height:1}
+html.dark .close-button{background:#22344d;color:#d7e4f2}
+.app-link{display:block;text-align:center;text-decoration:none;margin-top:12px}
+.app-link[hidden]{display:none}
+@media(max-width:650px){
+.section-heading{flex-direction:column;align-items:flex-start;gap:0}
+.head-buttons{width:100%;margin-bottom:18px}
+.head-buttons button{flex:1 1 auto}
+.stat-card{flex-direction:column;align-items:flex-start}
+}
